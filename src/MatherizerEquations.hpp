@@ -237,15 +237,20 @@ inline float rule30(float v, int n)
     return (float)m / MASK;
 }
 
-// Reverses the first n decimal digits: 0.4831 -> 0.1384 for n = 4.
+// Reverses the first n decimal digits: 0.4831 -> 0.1384 for n = 4. 1 counts
+// as 0.99...9, and the result is scaled so that 1 maps to 1.
 // Eight digits fit in 32 bits (64-bit division is slow on MetaModule).
 inline float digitReversal(float v, int n)
 {
-    int32_t full = 1;
+    int32_t scale = 1;
     for (int i = 0; i < n; i++)
-        full *= 10;
-    full -= 1;
-    int32_t x = (int32_t)(fold01(v) * (double)full + 0.5);
+        scale *= 10;
+    int32_t full = scale - 1;
+    // Floats can land just below a decimal (0.29f < 0.29), so add a little
+    // over half a float step (2^-24) before dropping the remaining digits.
+    // The 0.5 cap keeps exact values such as 0.5 unchanged at n = 8.
+    double scaled = fold01(v) * (double)scale;
+    int32_t x = std::min((int32_t)(scaled + std::min(scaled * 6e-8, 0.5)), full);
     int32_t r = 0;
     for (int i = 0; i < n; i++)
     {

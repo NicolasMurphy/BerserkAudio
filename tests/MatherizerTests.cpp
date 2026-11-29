@@ -113,6 +113,16 @@ static double refChebyshev(double x, int m)
     return b;
 }
 
+// Digit reversal of k / 10^n, by reversing k's n digits as text.
+static double refDigitReversal(int k, int n)
+{
+    char digits[16];
+    std::snprintf(digits, sizeof digits, "%0*d", n, k);
+    std::string reversed(digits);
+    reversed.assign(reversed.rbegin(), reversed.rend());
+    return std::stod(reversed) / (std::pow(10.0, n) - 1);
+}
+
 int main()
 {
     // --- Known values ---------------------------------------------------
@@ -147,8 +157,15 @@ int main()
     CHECK(near(logistic(0.5f, 2), 3.9 * 0.975 * 0.025, 1e-6), "L(L(1/2))");
     CHECK(near(rule30(128.f / 32767, 1), 448.0 / 32767, 1e-7), "Rule 30: one cell -> three");
     CHECK(rule30(0.f, 8) == 0.f, "Rule 30: an empty row stays empty");
-    CHECK(near(digitReversal(0.4831f, 4), 1384.0 / 9999, 2e-4), "0.4831 -> 0.1384");
-    CHECK(near(digitReversal(0.0483f, 4), 3840.0 / 9999, 2e-4), "0.0483 -> 0.3840");
+    CHECK(near(digitReversal(0.4831f, 4), 1384.0 / 9999, 1e-7), "0.4831 -> 0.1384");
+    CHECK(near(digitReversal(0.0483f, 4), 3840.0 / 9999, 1e-7), "0.0483 -> 0.3840");
+    CHECK(near(digitReversal(0.75f, 4), 57.0 / 9999, 1e-7), "0.7500 -> 0.0057");
+    CHECK(near(digitReversal(0.9f, 4), 9.0 / 9999, 1e-7), "0.9000 -> 0.0009");
+    CHECK(near(digitReversal(0.29f, 2), 92.0 / 99, 1e-7), "0.29f is just below 0.29");
+    CHECK(near(digitReversal(0.5f, 8), 5.0 / 99999999, 1e-9), "0.50000000 -> 0.00000005");
+    CHECK(near(digitReversal(1.25f, 2), 57.0 / 99, 1e-7), "1.25 folds to 0.75");
+    for (int n = 1; n <= MAX_N; n++)
+        CHECK(digitReversal(1.f, n) == 1.f, "Digit reversal n=%d at 1", n);
     CHECK(near(collatz(3.f / 4096, 1), 10.0 / 4096, 1e-7), "T(3) = 10");
     CHECK(near(collatz(3.f / 4096, 3), 16.0 / 4096, 1e-7), "T(T(T(3))) = 16");
 
@@ -208,13 +225,21 @@ int main()
             for (int k = 0; k < n; k++)
                 c = c % 2 == 0 ? c / 2 : 6 * (c / 2) + 4; // T(2m) = m, T(2m+1) = 6m+4
             CHECK(near(collatz(v, n), fold01((float)c / 4096), 1e-6), "Collatz n=%d at %g", n, v);
-
-            long long full = (long long)std::pow(10.0, n) - 1;
-            char digits[16];
-            std::snprintf(digits, sizeof digits, "%0*lld", n, (long long)((double)u * full + 0.5));
-            std::string reversed(digits);
-            reversed.assign(reversed.rbegin(), reversed.rend());
-            CHECK(near(digitReversal(v, n), std::stod(reversed) / full, 1e-6), "Digit reversal n=%d at %g", n, v);
+        }
+    }
+    // Digit reversal, on decimals a float can tell apart: up to 7 digits, so
+    // n=8 stays below 0.1. Later digits are dropped, not rounded (checked
+    // where a float has room for one more).
+    for (int n = 1; n <= MAX_N; n++)
+    {
+        double scale = std::pow(10.0, n);
+        for (int i = 0; i < 20000; i++)
+        {
+            int k = (int)(rng() % (uint32_t)std::min(scale, 1e7));
+            double expected = refDigitReversal(k, n);
+            CHECK(near(digitReversal((float)(k / scale), n), expected, 1e-7), "Digit reversal n=%d of %d", n, k);
+            if (n <= 6)
+                CHECK(near(digitReversal((float)((k + 0.5) / scale), n), expected, 1e-7), "Digit reversal n=%d of %d.5", n, k);
         }
     }
     // Rule 30, every 15-bit row
