@@ -18,6 +18,17 @@
       ]
     },
     {
+      "slug": "Matherizer",
+      "name": "Matherizer",
+      "description": "Runs every sample through f(g(x)), with f and g chosen from twelve number-theory and fractal equations.",
+      "tags": [
+        "Distortion",
+        "Effect",
+        "Polyphonic",
+        "Waveshaper"
+      ]
+    },
+    {
       "slug": "Scrambler",
       "name": "Scrambler",
       "description": "Sample-reordering effect.",
