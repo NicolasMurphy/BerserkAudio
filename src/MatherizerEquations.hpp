@@ -3,6 +3,7 @@
 // 5 V == 1. Each equation runs on |x| and restores the sign, so 0 maps to 0
 // and a symmetric input stays free of DC.
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 
@@ -69,41 +70,27 @@ inline float fold01(float v)
     return m > 1.f ? 2.f - m : m;
 }
 
-// 2^-k, exact. Cheaper than ldexp on MetaModule's Cortex-A7.
-static const double POW2_NEG[27] = {
-    1, 0.5, 0.25, 0.125, 0.0625, 0.03125, 0.015625, 0.0078125, 0.00390625,
-    0.001953125, 0.0009765625, 0.00048828125, 0.000244140625, 0.0001220703125,
-    0.00006103515625, 0.000030517578125, 0.0000152587890625,
-    0.00000762939453125, 0.000003814697265625, 0.0000019073486328125,
-    0.00000095367431640625, 0.000000476837158203125, 0.0000002384185791015625,
-    0.00000011920928955078125, 0.000000059604644775390625,
-    0.0000000298023223876953125, 0.00000001490116119384765625,
-};
-
 // Minkowski's ?(x) from the continued fraction of x, extended past 1 as
 // floor(v) + ?(frac(v)).
 inline double minkowski1(double v)
 {
     double whole = std::floor(v);
     double x = v - whole;
-    double sum = 0.0;
-    double sign = 1.0;
+    int32_t sum = 0; // in units of 2^-26; smaller terms are lost in the float result
+    int sign = 1;
     int exponent = 0;
-    for (int k = 0; k < 32 && x > 1e-12; k++)
+    while (x > 1e-12)
     {
         double inv = 1.0 / x;
-        double a = std::floor(inv);
+        double a = std::floor(inv); // at least 1, so the loop ends
         x = inv - a;
-        // Terms below 2^-26 are lost in the float result.
-        if (a > 26.0)
+        if (exponent + a > 26.0)
             break;
         exponent += (int)a;
-        if (exponent > 26)
-            break;
-        sum += sign * POW2_NEG[exponent];
+        sum += sign * (1 << (26 - exponent));
         sign = -sign;
     }
-    return whole + 2.0 * sum;
+    return whole + 2.0 * sum / (1 << 26);
 }
 
 inline float minkowski(float v, int n)
@@ -251,8 +238,7 @@ inline float rule30(float v, int n)
 }
 
 // Reverses the first n decimal digits: 0.4831 -> 0.1384 for n = 4.
-// Values stay below 10^8, so 32-bit maths is enough (64-bit division is a
-// library call on MetaModule's 32-bit ARM).
+// Eight digits fit in 32 bits (64-bit division is slow on MetaModule).
 inline float digitReversal(float v, int n)
 {
     int32_t full = 1;
@@ -274,13 +260,13 @@ static const int32_t COLLATZ_SCALE = 4096;
 
 inline float collatz(float v, int n)
 {
-    int64_t x = (int64_t)(fold01(v) * COLLATZ_SCALE + 0.5f);
+    int32_t x = (int32_t)(fold01(v) * COLLATZ_SCALE + 0.5f);
     for (int i = 0; i < n; i++)
         x = (x & 1) ? 3 * x + 1 : x >> 1;
-    return fold01((float)((double)x / COLLATZ_SCALE));
+    return fold01((float)x / COLLATZ_SCALE);
 }
 
-// Keeps the float-to-integer conversions below in range.
+// Keeps Thue-Morse's float-to-integer conversion in range.
 static const float INPUT_LIMIT = 1000.f;
 
 // NaN or infinite input gives 0; the output is always finite.
@@ -288,13 +274,8 @@ inline float apply(int eq, float u, int n)
 {
     if (!std::isfinite(u))
         return 0.f;
-    if (n < 1)
-        n = 1;
-    if (n > MAX_N)
-        n = MAX_N;
-    float v = std::fabs(u);
-    if (v > INPUT_LIMIT)
-        v = INPUT_LIMIT;
+    n = std::max(1, std::min(n, MAX_N));
+    float v = std::min(std::fabs(u), INPUT_LIMIT);
     float y;
     switch (eq)
     {
@@ -312,11 +293,7 @@ inline float apply(int eq, float u, int n)
     case COLLATZ: y = collatz(v, n); break;
     default: y = v; break;
     }
-    if (u < 0.f)
-        y = -y;
-    if (!std::isfinite(y))
-        y = 0.f;
-    return y;
+    return u < 0.f ? -y : y;
 }
 
 // f(g(x)); g < 0 means plain x.

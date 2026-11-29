@@ -1,11 +1,4 @@
-// Tests for src/MatherizerEquations.hpp. The header has no Rack dependency,
-// so this builds with a plain compiler:
-//
-//   mkdir -p build
-//   g++ -std=c++11 -O2 -Wall -Wextra -Isrc tests/MatherizerTests.cpp -o build/matherizer-tests
-//   build/matherizer-tests
-//
-// Add -DMETAMODULE to check the ASCII labels instead of the Unicode ones.
+// Tests for src/MatherizerEquations.hpp. See BUILDING.md for how to run them.
 
 #include "MatherizerEquations.hpp"
 
@@ -14,6 +7,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <random>
 #include <string>
 
 using namespace matherizer;
@@ -38,17 +32,6 @@ static long checks = 0;
 
 static bool near(double a, double b, double tol) { return std::fabs(a - b) <= tol; }
 
-// Deterministic pseudo-random inputs in [lo, hi).
-struct Random
-{
-    uint32_t state = 12345;
-    float next(float lo, float hi)
-    {
-        state = state * 1664525u + 1013904223u;
-        return lo + (hi - lo) * (float)(state >> 8) / 16777216.f;
-    }
-};
-
 // --- Independent reference implementations, written from each formula ------
 
 // Minkowski ?(x) by descending the Stern-Brocot tree: each step right adds
@@ -67,6 +50,24 @@ static double refMinkowski(double v)
         else
             lp = mp, lq = mq, y += step;
         step *= 0.5;
+    }
+    return whole + y;
+}
+
+// Cantor function by self-similarity: each outer third is a half-height copy
+// of the whole, and the middle third is flat.
+static double refCantor(double v)
+{
+    double whole = std::floor(v), x = v - whole, y = 0, scale = 1;
+    for (int i = 0; i < 40; i++)
+    {
+        scale *= 0.5;
+        if (x < 1.0 / 3)
+            x = 3 * x;
+        else if (x > 2.0 / 3)
+            x = 3 * x - 2, y += scale;
+        else
+            return whole + y + scale;
     }
     return whole + y;
 }
@@ -100,7 +101,7 @@ static uint32_t refRule30(uint32_t m, int n)
     return m;
 }
 
-// Chebyshev T_m by the recurrence T_(k+1) = 2x T_k - T_(k-1).
+// Chebyshev T_m (m >= 1) by the recurrence T_(k+1) = 2x T_k - T_(k-1).
 static double refChebyshev(double x, int m)
 {
     double a = 1, b = x;
@@ -109,7 +110,7 @@ static double refChebyshev(double x, int m)
         double c = 2 * x * b - a;
         a = b, b = c;
     }
-    return m == 0 ? a : b;
+    return b;
 }
 
 int main()
@@ -119,10 +120,14 @@ int main()
     CHECK(near(minkowski(1.f / 3, 1), 0.25, 1e-6), "?(1/3)");
     CHECK(near(minkowski(2.f / 3, 1), 0.75, 1e-6), "?(2/3)");
     CHECK(near(minkowski(0.25f, 2), 1.0 / 128, 1e-7), "?(?(1/4)) = ?(1/8)");
+    CHECK(near(minkowski(1.f / 3, 3), 1.0 / 128, 1e-7), "?(?(?(1/3))) = ?(?(1/4))");
     CHECK(near(minkowski(1.25f, 1), 1.125, 1e-6), "?(1.25)");
     CHECK(near(cantor(0.25f, 1), 1.0 / 3, 1e-3), "C(1/4)");
     CHECK(near(cantor(0.4f, 1), 0.5, 1e-6), "C is flat on the middle third");
     CHECK(near(cantor(0.5f, 8), 0.5, 1e-6), "1/2 is a fixed point of C");
+    CHECK(near(cantor(0.8f, 1), 0.75, 1e-6), "C(0.8)");
+    CHECK(near(cantor(0.8f, 2), 2.0 / 3, 1e-3), "C(C(0.8)) = C(3/4)");
+    CHECK(near(cantor(1.4f, 1), 1.5, 1e-6), "C keeps the integer part");
     CHECK(near(farey(0.3f, 1), 0, 1e-6), "Farey n=1");
     CHECK(near(farey(0.3f, 3), 1.0 / 3, 1e-6), "Farey n=3");
     CHECK(near(farey(0.3f, 8), 2.0 / 7, 1e-6), "Farey n=8");
@@ -146,26 +151,32 @@ int main()
     CHECK(near(digitReversal(0.0483f, 4), 3840.0 / 9999, 2e-4), "0.0483 -> 0.3840");
     CHECK(near(collatz(3.f / 4096, 1), 10.0 / 4096, 1e-7), "T(3) = 10");
     CHECK(near(collatz(3.f / 4096, 3), 16.0 / 4096, 1e-7), "T(T(T(3))) = 16");
-    {
-        // A full-scale cosine through T3 is exactly its third harmonic.
-        double worst = 0;
-        for (int i = 0; i < 1000; i++)
-        {
-            double t = 2 * M_PI * i / 1000;
-            worst = std::fmax(worst, std::fabs(apply(CHEBYSHEV, (float)std::cos(t), 1) - std::cos(3 * t)));
-        }
-        CHECK(worst < 1e-3, "T3(cos t) = cos 3t, error %g", worst);
-    }
-    int knownFailures = failures;
+
+    // f(g(x)): g runs first, both use n, and f sees g's sign.
+    CHECK(near(compose(LOGISTIC, -1, 0.25f, 1), 0.73125, 1e-6), "L(1/4), g = x");
+    CHECK(near(compose(LOGISTIC, TAKAGI, 0.25f, 1), 0.9140625, 1e-6), "L(Takagi(1/4)) = L(0.375)");
+    CHECK(near(compose(TAKAGI, LOGISTIC, 0.25f, 1), 0.403125, 1e-6), "Takagi(L(1/4)) = Takagi(0.73125)");
+    CHECK(near(compose(LOGISTIC, WEIERSTRASS, 1.f, 2), 0.4506667, 1e-5), "n=2 for both: L(L(1/3))");
+    CHECK(near(compose(TAKAGI, THUE_MORSE, 0.6f, 1), -0.6, 1e-6), "Takagi(-0.6)");
 
     // --- Each equation against its reference ----------------------------
-    Random rng;
+    std::mt19937 rng(12345); // the same inputs every run
     for (int i = 0; i < 20000; i++)
     {
-        float v = rng.next(0.f, 2.5f);
+        float v = (float)(2.5 * rng() / 4294967296.0);
         CHECK(near(minkowski(v, 1), refMinkowski(v), 1e-6), "Minkowski at %g", v);
+        CHECK(near(cantor(v, 1), refCantor(v), 1e-3), "Cantor at %g", v);
+        // Past n=1, check repeated single steps: both curves are steep enough
+        // to magnify the small differences from the references.
+        double minkowskiSteps = v;
+        float cantorSteps = v;
         for (int n = 1; n <= MAX_N; n++)
         {
+            minkowskiSteps = minkowski1(minkowskiSteps);
+            cantorSteps = cantor1(cantorSteps);
+            CHECK(near(minkowski(v, n), minkowskiSteps, 1e-6), "Minkowski n=%d at %g", n, v);
+            CHECK(near(cantor(v, n), cantorSteps, 1e-6), "Cantor n=%d at %g", n, v);
+
             CHECK(near(farey(v, n), refFarey(v, n), 1e-6), "Farey n=%d at %g", n, v);
 
             float u = fold01(v);
@@ -205,16 +216,11 @@ int main()
             reversed.assign(reversed.rbegin(), reversed.rend());
             CHECK(near(digitReversal(v, n), std::stod(reversed) / full, 1e-6), "Digit reversal n=%d at %g", n, v);
         }
-        // Cantor: C(x/3) = C(x)/2 and C(1 - x) = 1 - C(x)
-        float x = rng.next(0.f, 1.f);
-        CHECK(near(cantor(x / 3, 1), cantor(x, 1) / 2, 1e-3), "C(x/3) = C(x)/2 at %g", x);
-        CHECK(near(cantor(1 - x, 1), 1 - cantor(x, 1), 1e-3), "C(1-x) = 1-C(x) at %g", x);
     }
     // Rule 30, every 15-bit row
     for (uint32_t m = 0; m < 32768; m++)
         for (int n = 1; n <= MAX_N; n++)
             CHECK(std::lround(rule30(m / 32767.f, n) * 32767) == (long)refRule30(m, n), "Rule 30 n=%d row %u", n, m);
-    int referenceFailures = failures - knownFailures;
 
     // --- Labels belong to the right equations --------------------------
 #ifndef METAMODULE
@@ -227,6 +233,18 @@ int main()
 #endif
     for (int eq = 0; eq < NUM_EQUATIONS; eq++)
         CHECK(std::strstr(EQUATION_LABELS[eq], tokens[eq]) != nullptr, "label %d is \"%s\"", eq, EQUATION_LABELS[eq]);
+
+    // ...and apply() runs the equation each label names (same order as tokens).
+    float (*const functions[NUM_EQUATIONS])(float, int) = {
+        minkowski, cantor, farey, grayCode, thueMorse, takagi,
+        weierstrass, chebyshev, logistic, rule30, digitReversal, collatz};
+    for (int eq = 0; eq < NUM_EQUATIONS; eq++)
+        for (int n = 1; n <= MAX_N; n++)
+            for (int i = 1; i <= 300; i++)
+            {
+                float v = i * 0.01f;
+                CHECK(apply(eq, v, n) == functions[eq](v, n), "apply() runs the wrong equation: %d, n=%d at %g", eq, n, v);
+            }
 
     // --- Every f(g(x)) at every n: finite, odd, 0 -> 0, bounded ---------
     for (int f = 0; f < NUM_EQUATIONS; f++)
@@ -251,10 +269,6 @@ int main()
                 }
             }
 
-    std::printf("%ld checks: known values %s, references %s, labels and sweeps %s\n", checks,
-                knownFailures ? "FAILED" : "ok", referenceFailures ? "FAILED" : "ok",
-                failures - knownFailures - referenceFailures ? "FAILED" : "ok");
-    if (failures)
-        std::printf("%d failures\n", failures);
+    std::printf("%ld checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

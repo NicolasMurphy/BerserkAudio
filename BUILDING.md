@@ -78,7 +78,8 @@ mv metamodule-plugins/BerserkAudio.mmplugin metamodule-plugins/BerserkAudio-v2.0
 ## Tests
 
 Matherizer's equations have tests that build with a plain compiler (no Rack
-SDK needed). CI runs them on every pull request.
+SDK needed). CI runs them on release tags and on pull requests, except those
+that only change Markdown files or `docs/`.
 
 ```bash
 mkdir -p build

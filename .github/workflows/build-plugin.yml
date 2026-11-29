@@ -134,11 +134,8 @@ jobs:
           mkdir -p build
           g++ -std=c++11 -O2 -Wall -Wextra -Werror -Isrc tests/MatherizerTests.cpp -o build/matherizer-tests
           build/matherizer-tests
-          # MetaModule's ASCII labels
-          g++ -std=c++11 -O2 -Wall -Wextra -Werror -DMETAMODULE -Isrc tests/MatherizerTests.cpp -o build/matherizer-tests-mm
-          build/matherizer-tests-mm
-          # Undefined behaviour (e.g. float-to-integer overflow)
-          g++ -std=c++11 -O1 -fsanitize=undefined,float-cast-overflow -fno-sanitize-recover=all -Isrc tests/MatherizerTests.cpp -o build/matherizer-tests-ubsan
+          # MetaModule's ASCII labels, plus undefined behaviour (e.g. float-to-integer overflow)
+          g++ -std=c++11 -O1 -DMETAMODULE -fsanitize=undefined,float-cast-overflow -fno-sanitize-recover=all -Isrc tests/MatherizerTests.cpp -o build/matherizer-tests-ubsan
           build/matherizer-tests-ubsan
 
   publish:

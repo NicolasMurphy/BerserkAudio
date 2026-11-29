@@ -30,8 +30,9 @@ struct Matherizer : Module
 
     // Level-neutral at any volume, so a quiet source isn't silenced.
     static constexpr int DEFAULT_F = matherizer::THUE_MORSE;
+    static constexpr int F_STEPS = matherizer::NUM_EQUATIONS;
     // g(x) has one more step than f(x): plain x at position 0.
-    static constexpr int G_STEPS = matherizer::NUM_EQUATIONS + 1;
+    static constexpr int G_STEPS = F_STEPS + 1;
     // Crossfade time when f, g or n changes.
     static constexpr float FADE_SECONDS = 0.005f;
 
@@ -41,10 +42,11 @@ struct Matherizer : Module
         bool operator!=(const Setting &o) const { return f != o.f || g != o.g || n != o.n; }
         float apply(float u) const { return matherizer::compose(f, g, u, n); }
     };
-    Setting current = {DEFAULT_F, -1, 1};
-    Setting previous = {DEFAULT_F, -1, 1}; // being faded out
-    float fade = 1.f;                      // 1 == fully on `current`
-    Setting selected = {DEFAULT_F, -1, 1};
+    Setting current = {};
+    Setting previous = {}; // being faded out
+    float fade = 1.f;      // 1 == fully on `current`
+    // Far from every step, so hysteresis can't hold the first reading.
+    Setting selected = {-100, -100, -100};
     bool started = false;
 
     Matherizer()
@@ -54,7 +56,7 @@ struct Matherizer : Module
                                          matherizer::EQUATION_LABELS + matherizer::NUM_EQUATIONS);
         std::vector<std::string> gLabels(1, "x");
         gLabels.insert(gLabels.end(), fLabels.begin(), fLabels.end());
-        configSwitch(F_PARAM, 0.f, (float)(matherizer::NUM_EQUATIONS - 1), (float)DEFAULT_F, "f(x)", fLabels);
+        configSwitch(F_PARAM, 0.f, (float)(F_STEPS - 1), (float)DEFAULT_F, "f(x)", fLabels);
         configParam(N_PARAM, 1.f, (float)matherizer::MAX_N, 1.f, "n");
         paramQuantities[N_PARAM]->snapEnabled = true;
         configSwitch(G_PARAM, 0.f, (float)(G_STEPS - 1), 0.f, "g(x)", gLabels);
@@ -87,20 +89,18 @@ struct Matherizer : Module
     void process(const ProcessArgs &args) override
     {
         // f and g: 0-10 V spans every step. n: 1 V per step.
-        const int fSteps = matherizer::NUM_EQUATIONS;
-        float fPos = params[F_PARAM].getValue() + cv(F_CV_INPUT) * ((fSteps - 1) / 10.f);
+        float fPos = params[F_PARAM].getValue() + cv(F_CV_INPUT) * ((F_STEPS - 1) / 10.f);
         float gPos = params[G_PARAM].getValue() + cv(G_CV_INPUT) * ((G_STEPS - 1) / 10.f);
         float nPos = params[N_PARAM].getValue() + cv(N_CV_INPUT);
-        if (!started)
-            selected = {-100, -100, -100}; // far from every step, so each one is read fresh
-        selected.f = stepWithHysteresis(fPos, selected.f, 0, fSteps - 1);
+        selected.f = stepWithHysteresis(fPos, selected.f, 0, F_STEPS - 1);
         selected.g = stepWithHysteresis(gPos, selected.g + 1, 0, G_STEPS - 1) - 1;
         selected.n = stepWithHysteresis(nPos, selected.n, 1, matherizer::MAX_N);
 
-        // Start on the saved settings rather than fading in from the defaults.
+        // Start on the first reading without a fade. CV that arrives later
+        // still fades in.
         if (!started)
         {
-            current = previous = selected;
+            current = selected;
             started = true;
         }
 
