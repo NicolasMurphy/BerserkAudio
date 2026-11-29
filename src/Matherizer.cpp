@@ -45,6 +45,7 @@ struct Matherizer : Module
     Setting previous = {DEFAULT_F, -1, 1}; // being faded out
     float fade = 1.f;                      // 1 == fully on `current`
     Setting selected = {DEFAULT_F, -1, 1};
+    bool started = false;
 
     Matherizer()
     {
@@ -90,9 +91,18 @@ struct Matherizer : Module
         float fPos = params[F_PARAM].getValue() + cv(F_CV_INPUT) * ((fSteps - 1) / 10.f);
         float gPos = params[G_PARAM].getValue() + cv(G_CV_INPUT) * ((G_STEPS - 1) / 10.f);
         float nPos = params[N_PARAM].getValue() + cv(N_CV_INPUT);
+        if (!started)
+            selected = {-100, -100, -100}; // far from every step, so each one is read fresh
         selected.f = stepWithHysteresis(fPos, selected.f, 0, fSteps - 1);
         selected.g = stepWithHysteresis(gPos, selected.g + 1, 0, G_STEPS - 1) - 1;
         selected.n = stepWithHysteresis(nPos, selected.n, 1, matherizer::MAX_N);
+
+        // Start on the saved settings rather than fading in from the defaults.
+        if (!started)
+        {
+            current = previous = selected;
+            started = true;
+        }
 
         // A new setting waits for the current fade to finish.
         if (fade >= 1.f && selected != current)

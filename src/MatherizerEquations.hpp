@@ -1,7 +1,7 @@
 #pragma once
 // Matherizer's equations (no Rack dependency). Samples are normalised so
 // 5 V == 1. Each equation runs on |x| and restores the sign, so 0 maps to 0
-// and nothing adds DC.
+// and a symmetric input stays free of DC.
 
 #include <cmath>
 #include <cstdint>
@@ -176,7 +176,7 @@ inline float grayCode(float v, int n)
     return (float)(x ^ (x >> (9 - n))) / FULL;
 }
 
-// Flips the sign when the top n bits have odd parity (Thue-Morse).
+// Flips the sign when the binary digits of floor(2^n |x|) have odd parity.
 inline float thueMorse(float v, int n)
 {
     uint32_t m = (uint32_t)(v * (float)(1 << n));
@@ -251,14 +251,16 @@ inline float rule30(float v, int n)
 }
 
 // Reverses the first n decimal digits: 0.4831 -> 0.1384 for n = 4.
+// Values stay below 10^8, so 32-bit maths is enough (64-bit division is a
+// library call on MetaModule's 32-bit ARM).
 inline float digitReversal(float v, int n)
 {
-    int64_t full = 1;
+    int32_t full = 1;
     for (int i = 0; i < n; i++)
         full *= 10;
     full -= 1;
-    int64_t x = (int64_t)(fold01(v) * (double)full + 0.5);
-    int64_t r = 0;
+    int32_t x = (int32_t)(fold01(v) * (double)full + 0.5);
+    int32_t r = 0;
     for (int i = 0; i < n; i++)
     {
         r = r * 10 + x % 10;
