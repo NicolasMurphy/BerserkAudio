@@ -8,6 +8,7 @@ void init(Plugin* p) {
 	pluginInstance = p;
 
 	p->addModel(modelCombverb);
+	p->addModel(modelMatherizer);
 	p->addModel(modelScrambler);
 	p->addModel(modelXenizer);
 #ifndef METAMODULE
