@@ -15,7 +15,7 @@ include(${METAMODULE_SDK_DIR}/plugin.cmake)
 
 # --- Project definition ---
 project(BerserkAudio
-    VERSION 2.1.0
+    VERSION 2.2.0
     DESCRIPTION "Berserk Audio Plugin for MetaModule"
     LANGUAGES C CXX ASM
 )
