@@ -9,6 +9,7 @@ void init(Plugin* p) {
 
 	p->addModel(modelCombverb);
 	p->addModel(modelMatherizer);
+	p->addModel(modelMrFinger);
 	p->addModel(modelScrambler);
 	p->addModel(modelXenizer);
 #ifndef METAMODULE

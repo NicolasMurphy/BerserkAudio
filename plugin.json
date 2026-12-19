@@ -29,6 +29,17 @@
       ]
     },
     {
+      "slug": "MrFinger",
+      "name": "Mr Finger",
+      "description": "String voice played by one finger: touch it for harmonics, press it to split the string in two.",
+      "tags": [
+        "Physical modeling",
+        "Synth voice",
+        "Effect",
+        "Polyphonic"
+      ]
+    },
+    {
       "slug": "Scrambler",
       "name": "Scrambler",
       "description": "Sample-reordering effect.",

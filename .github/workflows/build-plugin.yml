@@ -137,6 +137,14 @@ jobs:
           # MetaModule's ASCII labels, plus undefined behaviour (e.g. float-to-integer overflow)
           g++ -std=c++11 -O1 -DMETAMODULE -fsanitize=undefined,float-cast-overflow -fno-sanitize-recover=all -Isrc tests/MatherizerTests.cpp -o build/matherizer-tests-ubsan
           build/matherizer-tests-ubsan
+      - name: Mr Finger engine tests
+        run: |
+          mkdir -p build
+          g++ -std=c++11 -O2 -Wall -Wextra -Werror -Isrc tests/MrFingerTests.cpp -o build/mr-finger-tests
+          build/mr-finger-tests
+          # MetaModule's string count, plus undefined behaviour
+          g++ -std=c++11 -O1 -DMETAMODULE -fsanitize=undefined,float-cast-overflow -fno-sanitize-recover=all -Isrc tests/MrFingerTests.cpp -o build/mr-finger-tests-ubsan
+          build/mr-finger-tests-ubsan
 
   publish:
     name: Publish Release
