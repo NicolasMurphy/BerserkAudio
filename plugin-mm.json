@@ -3,7 +3,7 @@
   "MetaModuleBrandSlug": "BerserkAudio",
   "MetaModulePluginMaintainer": "Nicolas Murphy",
   "MetaModulePluginMaintainerUrl": "https://github.com/NicolasMurphy",
-  "MetaModuleDescription": "Combverb (comb reverb with self-oscillating feedback), Matherizer (f(g(x)) waveshaper from twelve number-theory and fractal equations), Scrambler (sample-reordering effect), and Xenizer (microtonal quantizer with 8 built-in scales).",
+  "MetaModuleDescription": "Combverb (comb reverb with self-oscillating feedback), Matherizer (f(g(x)) waveshaper from twelve number-theory and fractal equations), Scrambler (sample-reordering effect), Unscrambler (oscillator and effect built on partly finished sorting algorithms), and Xenizer (microtonal quantizer with 8 built-in scales).",
   "MetaModuleIncludedModules": [
     {
       "slug": "Combverb",
@@ -19,6 +19,11 @@
       "slug": "Scrambler",
       "name": "Scrambler",
       "displayName": "Scrambler"
+    },
+    {
+      "slug": "Unscrambler",
+      "name": "Unscrambler",
+      "displayName": "Unscrambler"
     },
     {
       "slug": "Xenizer",

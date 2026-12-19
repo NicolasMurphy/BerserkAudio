@@ -37,6 +37,17 @@
       ]
     },
     {
+      "slug": "Unscrambler",
+      "name": "Unscrambler",
+      "description": "Oscillator that plays a sorting algorithm stopped partway. Patch audio in to sort that instead.",
+      "tags": [
+        "Oscillator",
+        "Effect",
+        "Distortion",
+        "Polyphonic"
+      ]
+    },
+    {
       "slug": "Xenizer",
       "name": "Xenizer",
       "description": "Microtonal Quantizer with 8 built-in scales.",
