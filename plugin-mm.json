@@ -3,7 +3,7 @@
   "MetaModuleBrandSlug": "BerserkAudio",
   "MetaModulePluginMaintainer": "Nicolas Murphy",
   "MetaModulePluginMaintainerUrl": "https://github.com/NicolasMurphy",
-  "MetaModuleDescription": "Combverb (comb reverb with self-oscillating feedback), Matherizer (f(g(x)) waveshaper from twelve number-theory and fractal equations), Scrambler (sample-reordering effect), and Xenizer (microtonal quantizer with 8 built-in scales).",
+  "MetaModuleDescription": "Combverb (comb reverb with self-oscillating feedback), Matherizer (f(g(x)) waveshaper from twelve number-theory and fractal equations), Mr Finger (string voice played by one finger that can split the string in two), Scrambler (sample-reordering effect), and Xenizer (microtonal quantizer with 8 built-in scales).",
   "MetaModuleIncludedModules": [
     {
       "slug": "Combverb",
@@ -14,6 +14,11 @@
       "slug": "Matherizer",
       "name": "Matherizer",
       "displayName": "Matherizer"
+    },
+    {
+      "slug": "MrFinger",
+      "name": "Mr Finger",
+      "displayName": "Mr Finger"
     },
     {
       "slug": "Scrambler",

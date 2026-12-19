@@ -77,17 +77,20 @@ mv metamodule-plugins/BerserkAudio.mmplugin metamodule-plugins/BerserkAudio-v2.0
 
 ## Tests
 
-Matherizer's equations have tests that build with a plain compiler (no Rack
-SDK needed). CI runs them on release tags and on pull requests, except those
-that only change Markdown files or `docs/`.
+Mr Finger's engine and Matherizer's equations have tests that build with a
+plain compiler (no Rack SDK needed). CI runs them on release tags and on pull
+requests, except those that only change Markdown files or `docs/`.
 
 ```bash
 mkdir -p build
+g++ -std=c++11 -O2 -Wall -Wextra -Isrc tests/MrFingerTests.cpp -o build/mr-finger-tests
+build/mr-finger-tests
 g++ -std=c++11 -O2 -Wall -Wextra -Isrc tests/MatherizerTests.cpp -o build/matherizer-tests
 build/matherizer-tests
 ```
 
-Add `-DMETAMODULE` to check the MetaModule (ASCII) labels instead.
+Add `-DMETAMODULE` to check the MetaModule versions instead (ASCII labels,
+fewer strings).
 
 ## Releasing
 

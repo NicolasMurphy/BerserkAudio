@@ -27,6 +27,7 @@ target_sources(BerserkAudio PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/src/plugin.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/Combverb.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/Matherizer.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/MrFinger.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/Scrambler.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/Xenizer.cpp
 )
