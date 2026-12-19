@@ -11,6 +11,7 @@ extern Plugin* pluginInstance;
 extern Model* modelCombverb;
 extern Model* modelMatherizer;
 extern Model* modelScrambler;
+extern Model* modelUnscrambler;
 extern Model* modelXenizer;
 #ifndef METAMODULE
 extern Model* modelXenScribe;
